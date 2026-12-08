@@ -4,9 +4,9 @@ import pandas as pd
 import plotly.express as px
 from pathlib import Path
 
-# =====================================
-# KONFIGURASI
-# =====================================
+# =============================================
+# 1. KONFIGURASI DASHBOARD
+# =============================================
 
 st.set_page_config(
     page_title="EEG Eye-State Monitoring",
@@ -14,15 +14,19 @@ st.set_page_config(
     layout="wide"
 )
 
-BASE_DIR = Path(__file__).parent
+# Lokasi root repository GitHub
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Lokasi dataset dan artifacts
 DATA_PATH = BASE_DIR / "data" / "eeg-eye-state.csv"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 
-# =====================================
-# JUDUL DASHBOARD
-# =====================================
+# =============================================
+# 2. JUDUL DASHBOARD
+# =============================================
 
 st.title("🧠 EEG Eye-State Intelligent Monitoring")
+
 st.subheader(
     "Kerangka Awal Dashboard (Progres Minggu 12 — Kelompok 14)"
 )
@@ -32,34 +36,55 @@ st.info(
     "dan Baseline LSTM (Model A)."
 )
 
-# =====================================
-# MEMBACA DATASET
-# =====================================
+# =============================================
+# 3. MEMBACA DATASET EEG
+# =============================================
 
 @st.cache_data
-def load_data(file):
-    return pd.read_csv(file)
+def load_data(file_path):
+    data = pd.read_csv(file_path)
+    data.columns = data.columns.str.strip()
+    return data
 
 df = None
 
 if DATA_PATH.exists():
-    df = load_data(DATA_PATH)
+
+    try:
+        df = load_data(str(DATA_PATH))
+        st.success("Dataset EEG berhasil dimuat dari GitHub!")
+
+    except Exception as e:
+        st.error(f"Gagal membaca dataset: {e}")
+
 else:
-    st.warning(
-        "Dataset belum ditemukan. Silakan unggah file EEG CSV."
-    )
+
+    st.error("Dataset EEG tidak ditemukan!")
+
+    st.write("Lokasi yang dicari:")
+    st.code(str(DATA_PATH))
+
+    st.write("Isi folder repository:")
+
+    if BASE_DIR.exists():
+        st.write([p.name for p in BASE_DIR.iterdir()])
 
     uploaded_file = st.file_uploader(
-        "Upload Dataset EEG",
+        "Upload Dataset EEG secara manual",
         type=["csv"]
     )
 
     if uploaded_file is not None:
-        df = load_data(uploaded_file)
+        try:
+            df = pd.read_csv(uploaded_file)
+            df.columns = df.columns.str.strip()
+            st.success("Dataset berhasil diunggah!")
+        except Exception as e:
+            st.error(f"Gagal membaca file: {e}")
 
-# =====================================
-# TAB DASHBOARD
-# =====================================
+# =============================================
+# 4. TAB DASHBOARD
+# =============================================
 
 tab1, tab2, tab3 = st.tabs([
     "📊 Dataset Explorer (EDA)",
@@ -67,9 +92,9 @@ tab1, tab2, tab3 = st.tabs([
     "🔮 Simulasi & Fuzzy (Tahap Lanjut)"
 ])
 
-# =====================================
+# =============================================
 # TAB 1: DATASET EXPLORER
-# =====================================
+# =============================================
 
 with tab1:
 
@@ -78,110 +103,194 @@ with tab1:
     if df is not None:
 
         # Menentukan kolom target
-        target = (
-            "eyeDetection"
-            if "eyeDetection" in df.columns
-            else df.columns[-1]
+        target_candidates = [
+            "class",
+            "eyeDetection",
+            "eye_state",
+            "target"
+        ]
+
+        target = next(
+            (
+                col for col in df.columns
+                if col.lower() in [
+                    name.lower()
+                    for name in target_candidates
+                ]
+            ),
+            df.columns[-1]
         )
 
-        features = df.select_dtypes(
-            include="number"
-        ).columns.drop(target, errors="ignore")
+        # Memilih fitur numerik selain target
+        features = [
+            col for col in df.select_dtypes(
+                include="number"
+            ).columns
+            if col != target
+        ]
 
-        # Ringkasan dataset
-        col1, col2, col3 = st.columns(3)
+        # Memastikan fitur dan target tersedia
+        if len(features) == 0:
+            st.error("Tidak ditemukan kolom numerik EEG.")
 
-        col1.metric("Total Data", f"{len(df):,}")
-        col2.metric("Jumlah Channel", len(features))
-        col3.metric("Jumlah Fitur", len(features))
+        else:
 
-        st.divider()
+            # ---------------------------------
+            # RINGKASAN DATASET
+            # ---------------------------------
 
-        # Preview dataset
-        st.subheader("Preview Dataset")
+            col1, col2, col3 = st.columns(3)
 
-        st.dataframe(
-            df.head(10),
-            use_container_width=True
-        )
+            col1.metric(
+                "Total Data",
+                f"{len(df):,}"
+            )
 
-        # Distribusi target
-        st.subheader("Distribusi Eye-State")
+            col2.metric(
+                "Jumlah Channel EEG",
+                len(features)
+            )
 
-        distribution = (
-            df[target]
-            .value_counts()
-            .reset_index()
-        )
+            col3.metric(
+                "Jumlah Target",
+                df[target].nunique()
+            )
 
-        distribution.columns = ["Eye State", "Jumlah"]
+            st.divider()
 
-        fig_target = px.bar(
-            distribution,
-            x="Eye State",
-            y="Jumlah",
-            color="Eye State",
-            title="Distribusi Kondisi Mata"
-        )
+            # ---------------------------------
+            # PREVIEW DATASET
+            # ---------------------------------
 
-        st.plotly_chart(
-            fig_target,
-            use_container_width=True
-        )
+            st.subheader("Preview Dataset")
 
-        # Statistik deskriptif
-        st.subheader("Statistik Deskriptif")
+            st.dataframe(
+                df.head(10),
+                use_container_width=True
+            )
 
-        st.dataframe(
-            df.describe().T,
-            use_container_width=True
-        )
+            st.caption(
+                f"Kolom target yang digunakan: {target}"
+            )
 
-        # Korelasi
-        st.subheader("Korelasi Antar Channel EEG")
+            # ---------------------------------
+            # DISTRIBUSI EYE STATE
+            # ---------------------------------
 
-        correlation = df[features].corr()
+            st.subheader("Distribusi Eye-State")
 
-        fig_corr = px.imshow(
-            correlation,
-            text_auto=".2f",
-            aspect="auto",
-            color_continuous_scale="RdBu_r",
-            title="Heatmap Korelasi EEG"
-        )
+            distribution = (
+                df[target]
+                .value_counts()
+                .sort_index()
+                .reset_index()
+            )
 
-        st.plotly_chart(
-            fig_corr,
-            use_container_width=True
-        )
+            distribution.columns = [
+                "Eye State",
+                "Jumlah"
+            ]
 
-        # Boxplot
-        st.subheader("Distribusi Sinyal EEG")
+            fig_target = px.bar(
+                distribution,
+                x="Eye State",
+                y="Jumlah",
+                color="Eye State",
+                text="Jumlah",
+                title="Distribusi Kondisi Mata",
+                labels={
+                    "Eye State": "Kondisi Mata",
+                    "Jumlah": "Jumlah Data"
+                }
+            )
 
-        selected_channel = st.selectbox(
-            "Pilih Channel EEG",
-            list(features)
-        )
+            st.plotly_chart(
+                fig_target,
+                use_container_width=True
+            )
 
-        fig_box = px.box(
-            df,
-            x=target,
-            y=selected_channel,
-            color=target,
-            title=f"Boxplot {selected_channel}"
-        )
+            # ---------------------------------
+            # STATISTIK DESKRIPTIF
+            # ---------------------------------
 
-        st.plotly_chart(
-            fig_box,
-            use_container_width=True
-        )
+            st.subheader("Statistik Deskriptif")
+
+            st.dataframe(
+                df[features].describe().T,
+                use_container_width=True
+            )
+
+            # ---------------------------------
+            # KORELASI CHANNEL EEG
+            # ---------------------------------
+
+            st.subheader("Korelasi Antar Channel EEG")
+
+            correlation = df[features].corr()
+
+            fig_corr = px.imshow(
+                correlation,
+                text_auto=".2f",
+                aspect="auto",
+                color_continuous_scale="RdBu_r",
+                title="Heatmap Korelasi 14 Channel EEG"
+            )
+
+            st.plotly_chart(
+                fig_corr,
+                use_container_width=True
+            )
+
+            # ---------------------------------
+            # BOXPLOT CHANNEL EEG
+            # ---------------------------------
+
+            st.subheader("Distribusi Sinyal EEG")
+
+            selected_channel = st.selectbox(
+                "Pilih Channel EEG",
+                features
+            )
+
+            fig_box = px.box(
+                df,
+                x=target,
+                y=selected_channel,
+                color=target,
+                title=f"Distribusi {selected_channel}"
+            )
+
+            st.plotly_chart(
+                fig_box,
+                use_container_width=True
+            )
+
+            # ---------------------------------
+            # INFORMASI DATASET
+            # ---------------------------------
+
+            with st.expander("Informasi Lengkap Dataset"):
+
+                st.write("Jumlah baris:", len(df))
+                st.write("Jumlah kolom:", len(df.columns))
+                st.write("Kolom target:", target)
+                st.write("Daftar channel:", features)
+
+                st.write(
+                    "Jumlah missing values:",
+                    int(df.isnull().sum().sum())
+                )
 
     else:
-        st.info("Belum ada dataset yang dimuat.")
 
-# =====================================
+        st.warning(
+            "Belum ada dataset yang dimuat. "
+            "Periksa lokasi file CSV di repository GitHub."
+        )
+
+# =============================================
 # TAB 2: BASELINE MODEL
-# =====================================
+# =============================================
 
 with tab2:
 
@@ -192,26 +301,36 @@ with tab2:
         "→ Dense(16, ReLU) → Dense(1, Sigmoid)"
     )
 
+    st.divider()
+
     metrics_path = ARTIFACTS_DIR / "model_metrics.csv"
 
     if metrics_path.exists():
 
-        metrics = pd.read_csv(metrics_path)
+        try:
 
-        st.subheader("Hasil Evaluasi Model")
+            metrics = pd.read_csv(metrics_path)
 
-        st.dataframe(
-            metrics,
-            use_container_width=True
-        )
+            st.subheader("Hasil Evaluasi Model")
+
+            st.dataframe(
+                metrics,
+                use_container_width=True
+            )
+
+        except Exception as e:
+
+            st.error(f"Gagal membaca metrik model: {e}")
 
     else:
+
         st.warning(
-            "File model_metrics.csv belum tersedia. "
-            "Hasil evaluasi LSTM belum dapat ditampilkan."
+            "File model_metrics.csv belum tersedia "
+            "di folder artifacts."
         )
 
-    # Confusion matrix
+    # Confusion Matrix
+
     cm_path = ARTIFACTS_DIR / "confusion_matrix.png"
 
     if cm_path.exists():
@@ -223,9 +342,15 @@ with tab2:
             use_container_width=True
         )
 
-# =====================================
+    else:
+
+        st.info(
+            "Confusion matrix belum tersedia."
+        )
+
+# =============================================
 # TAB 3: SIMULASI & FUZZY
-# =====================================
+# =============================================
 
 with tab3:
 
@@ -240,3 +365,19 @@ with tab3:
         "Bagian ini akan menampilkan hasil prediksi "
         "Eye-State dan sistem pengambilan keputusan."
     )
+
+    st.write(
+        "Pengembangan modul simulasi dilakukan "
+        "setelah baseline LSTM selesai dievaluasi."
+    )
+
+# =============================================
+# 5. FOOTER
+# =============================================
+
+st.divider()
+
+st.caption(
+    "EEG Eye-State Intelligent Monitoring | "
+    "Kelompok 14 | Progres Minggu 12"
+)
