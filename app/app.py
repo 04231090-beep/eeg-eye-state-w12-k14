@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 BASE_DIR = Path(__file__).parent
-DATA_PATH = BASE_DIR / "data" / "EEG_Eye_State.csv"
+DATA_PATH = BASE_DIR / "data" / "eeg-eye-state.csv"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
 
 # =====================================
