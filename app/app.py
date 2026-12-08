@@ -29,6 +29,79 @@ st.info(
     "Hasil QUICK hanya untuk pemeriksaan pipeline; gunakan hasil FULL untuk laporan."
 )
 
+
+# =====================================
+# ARTIFACT LOADER - FINAL
+# =====================================
+
+import json
+
+def find_artifact(*filenames):
+    """Mencari file berdasarkan nama aktual."""
+
+    search_dirs = [
+        ARTIFACTS_DIR,
+        BASE_DIR,
+        BASE_DIR / "data"
+    ]
+
+    for folder in search_dirs:
+        for filename in filenames:
+            path = folder / filename
+            if path.is_file():
+                return path
+
+    return None
+
+
+def show_json_artifact(title, *filenames):
+    path = find_artifact(*filenames)
+
+    st.subheader(title)
+
+    if path:
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                content = json.load(f)
+
+            st.success(f"Artefak ditemukan: {path.name}")
+            st.json(content)
+
+        except Exception as e:
+            st.error(f"Gagal membaca {path.name}: {e}")
+    else:
+        st.warning(
+            f"File {', '.join(filenames)} tidak ditemukan."
+        )
+
+
+def show_csv_artifact(title, *filenames):
+    path = find_artifact(*filenames)
+
+    st.subheader(title)
+
+    if path:
+        try:
+            data = pd.read_csv(path)
+            st.success(f"Data ditemukan: {path.name}")
+            st.dataframe(data, use_container_width=True)
+
+        except Exception as e:
+            st.error(f"Gagal membaca CSV: {e}")
+    else:
+        st.warning("File CSV belum ditemukan.")
+
+
+def show_image_artifact(title, *filenames):
+    path = find_artifact(*filenames)
+
+    if path:
+        st.subheader(title)
+        st.image(str(path), use_container_width=True)
+    else:
+        st.info(f"Gambar {title} belum tersedia.")
+
+
 # ============================================================
 # HELPER FUNCTIONS
 # ============================================================
