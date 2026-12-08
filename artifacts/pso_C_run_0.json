@@ -1,0 +1,49 @@
+{
+ "seed": 0,
+ "best_params": {
+  "seq_len": 37,
+  "units": 94,
+  "dropout": 0.203,
+  "lr": 0.001145494799809826
+ },
+ "best_fitness": 0.5962689193945794,
+ "history": [
+  {
+   "iter": 0,
+   "gbest": 0.5696113074204947,
+   "mean": 0.5414039072270035
+  },
+  {
+   "iter": 1,
+   "gbest": 0.5962689193945794,
+   "mean": 0.5618294674089044
+  }
+ ],
+ "swarm_params": {
+  "n_particles": 3,
+  "iterations": 2,
+  "w": 0.7,
+  "c1": 1.5,
+  "c2": 1.5,
+  "epochs": 3,
+  "batch_size": 64
+ },
+ "search_space": {
+  "seq_len": [
+   8,
+   48
+  ],
+  "units": [
+   8,
+   128
+  ],
+  "dropout": [
+   0.0,
+   0.5
+  ],
+  "log_lr": [
+   -4.0,
+   -2.0
+  ]
+ }
+}

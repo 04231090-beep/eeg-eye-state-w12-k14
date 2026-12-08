@@ -1,0 +1,14 @@
+{
+    "state_distribution": {
+        "Awake": 721,
+        "Transition": 464,
+        "Drowsiness Indication": 1022
+    },
+    "true_closed_ratio_per_state": {
+        "Awake": 0.08876560332871013,
+        "Transition": 0.0625,
+        "Drowsiness Indication": 0.050880626223091974
+    },
+    "rolling_window": 128,
+    "mean_score": 54.70942838268679
+}
