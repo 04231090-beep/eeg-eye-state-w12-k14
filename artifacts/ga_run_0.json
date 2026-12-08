@@ -1,0 +1,44 @@
+{
+ "seed": 0,
+ "best_chromosome": [
+  0,
+  1,
+  1,
+  1,
+  1,
+  1,
+  0,
+  1,
+  1,
+  0,
+  0,
+  1,
+  1,
+  1
+ ],
+ "best_fitness": 0.550916394677379,
+ "history": [
+  {
+   "gen": 0,
+   "best": 0.5273961204430808,
+   "mean": 0.5190166594030042
+  },
+  {
+   "gen": 1,
+   "best": 0.550916394677379,
+   "mean": 0.526646752154369
+  }
+ ],
+ "params": {
+  "pop_size": 4,
+  "generations": 2,
+  "crossover_rate": 0.8,
+  "mutation_rate": 0.08,
+  "tournament_k": 3,
+  "elitism": 1,
+  "alpha": 0.02,
+  "seq_len": 16,
+  "epochs": 3,
+  "batch_size": 64
+ }
+}
