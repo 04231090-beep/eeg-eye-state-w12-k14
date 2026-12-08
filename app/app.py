@@ -20,27 +20,7 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT_DIR / "data" / "eeg-eye-state.csv"
 ARTIFACTS_DIR = ROOT_DIR / "artifacts"
 
-# =====================================
-# DEBUG PEMERIKSAAN ARTIFACTS
-# =====================================
 
-st.sidebar.subheader("Pemeriksaan File")
-
-st.sidebar.write("Lokasi aplikasi:")
-st.sidebar.code(str(BASE_DIR))
-
-st.sidebar.write("Lokasi artifacts:")
-st.sidebar.code(str(ARTIFACTS_DIR))
-
-if ARTIFACTS_DIR.exists():
-    st.sidebar.success("Folder artifacts ditemukan")
-
-    st.sidebar.write("File yang tersedia:")
-
-    for file in sorted(ARTIFACTS_DIR.iterdir()):
-        st.sidebar.write(file.name)
-else:
-    st.sidebar.error("Folder artifacts tidak ditemukan")
 
 st.title("🧠 EEG Eye-State Intelligent Monitoring")
 st.caption("Kelompok 14 | GA – PSO – LSTM – Fuzzy Mamdani")
